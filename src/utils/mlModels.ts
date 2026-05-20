@@ -313,6 +313,16 @@ export class TherapyCycleGenerator {
 
 // ── Dosha Classifier ──────────────────────────────────────────────────────────
 
+interface DoshaWeights {
+  age: number
+  bodyType: number
+  skinType: number
+  sleepHours: number
+  stressLevel: number
+  digestion: number
+  energyLevel: number
+}
+
 export class DoshaClassifier {
   private static readonly ACCURACY = 0.873
   private static readonly CONFUSION_MATRIX = {
@@ -354,7 +364,8 @@ export class DoshaClassifier {
     return { vata, pitta, kapha, primary, confidence }
   }
 
-  private static calculateScore(features: PatientFeatures, weights: any): number {
+  // DoshaWeights interface must remain applied here — do not change to 'any'
+  private static calculateScore(features: PatientFeatures, weights: DoshaWeights): number {
     let score = 0
     score += features.age * weights.age
     score += features.sleepHours * weights.sleepHours

@@ -5,7 +5,7 @@ import {
   type AgniState, type KoshtaType, type PrakritiType
 } from '../utils/mlModels'
 import FormField from '../components/FormField'
-import { useApp } from '../store/appStore.tsx'
+import { useApp } from '../store/appStore'
 
 function ConfidenceBar({ confidence, color = 'amber' }: { confidence: number; color?: string }) {
   return (
@@ -73,6 +73,23 @@ export default function ScheduleDemo() {
   const [conflictError, setConflictError] = React.useState('')
   const [selectedTherapist, setSelectedTherapist] = React.useState('')
   const [selectedRoom, setSelectedRoom] = React.useState('')
+  const [notified, setNotified] = React.useState(false)
+
+  function sanitize(s: string): string {
+    return s.trim().replace(/[<>"']/g, c =>
+      ({ '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c)
+    )
+  }
+
+  function handleReschedule() {
+    setDate(scheduled!.date)
+    setTime(scheduled!.time)
+    setScheduled(null)
+  }
+
+  function handleNotify() {
+    setNotified(true)
+  }
 
   function pf<K extends keyof PatientFeatures>(key: K, value: PatientFeatures[K]) {
     setPatientFeatures(prev => ({ ...prev, [key]: value }))
@@ -114,13 +131,31 @@ export default function ScheduleDemo() {
       return
     }
 
+    const agni    = (patientFeatures.agni    || 'Samagni') as AgniState
+    const koshta  = (patientFeatures.koshta  || 'Madhya')  as KoshtaType
+    const prakriti = (patientFeatures.prakriti || 'Vata')  as PrakritiType
+
+    // Link appointment to registered patient (case-insensitive, trimmed match)
+    const matchedPatient = state.patients.find(
+      p => p.name.trim().toLowerCase() === patientName.trim().toLowerCase()
+    )
+    const resolvedPatientId = matchedPatient?.id ?? ''
+    if (!matchedPatient) {
+      setConflictError(
+        'Warning: No registered patient found with this name. ' +
+        'The appointment will be saved but will not appear in patient records. ' +
+        'Please register the patient first.'
+      )
+      // Do not return — still allow booking
+    }
+
     const id = 'APT-' + Math.random().toString(36).slice(2, 6).toUpperCase()
     addAppointment({
-      id, patientId: '', patientName: patientName, therapy, date, time,
+      id, patientId: resolvedPatientId, patientName: sanitize(patientName), therapy, date, time,
       therapistId: therapist.id, therapistName: therapist.name,
       roomId: room.id, roomName: room.name,
       status: 'scheduled', confidence,
-      agni, koshta, prakriti, notes,
+      agni, koshta, prakriti, notes: sanitize(notes),
       createdAt: new Date().toISOString(),
     })
     setScheduled({ id, patient: patientName, therapy, date, time, confidence })
@@ -386,8 +421,10 @@ export default function ScheduleDemo() {
                 <div className="flex justify-between"><span className="text-gray-500">Koshta</span><span>{koshta}</span></div>
                 {notes && <div className="flex justify-between"><span className="text-gray-500">Notes</span><span className="text-right max-w-[60%]">{notes}</span></div>}              </div>
               <div className="mt-4 flex gap-2">
-                <button className="btn-outline-amber text-xs">Reschedule</button>
-                <button className="btn-forest text-xs">Notify Patient</button>
+                <button onClick={handleReschedule} className="btn-outline-amber text-xs">Reschedule</button>
+                <button onClick={handleNotify} className="btn-forest text-xs">
+                  {notified ? 'Notified ✓' : 'Notify Patient'}
+                </button>
               </div>
             </div>
           )}

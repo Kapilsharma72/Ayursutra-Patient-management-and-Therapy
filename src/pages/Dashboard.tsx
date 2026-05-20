@@ -1,6 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { useApp } from '../store/appStore.tsx'
+import { useApp, type Appointment } from '../store/appStore'
 import PatientPortal from './PatientPortal'
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
@@ -22,7 +22,7 @@ const statusColors: Record<string, string> = {
 }
 
 function AptRow({ apt, onStart, onComplete, onCancel }: {
-  apt: any
+  apt: Appointment
   onStart?: () => void
   onComplete?: () => void
   onCancel?: () => void
@@ -385,15 +385,17 @@ function PractitionerDashboard() {
 
 function TherapistDashboard() {
   const { state, updateAppointmentStatus } = useApp()
-  const { appointments, currentUser } = state
+  const { appointments, therapists, currentUser } = state
 
   const today = new Date().toISOString().slice(0, 10)
 
-  // Therapist sees only sessions assigned to them
+  // Fix: filter by therapist ID, not name — prevents cross-contamination when two therapists share a name
+  const myTherapistId = therapists.find(t => t.name === currentUser?.name)?.id
   const mySessions = appointments.filter(a =>
     a.date === today &&
     a.status !== 'cancelled' &&
-    a.therapistName === currentUser?.name
+    !!myTherapistId &&
+    a.therapistId === myTherapistId
   )
 
   const allTodaySessions = appointments.filter(a => a.date === today && a.status !== 'cancelled')
@@ -587,8 +589,16 @@ export default function Dashboard() {
   const { state } = useApp()
   const role = state.currentUser?.role
 
-  if (role === 'patient') return <PatientPortal />
-  if (role === 'admin') return <AdminDashboard />
-  if (role === 'therapist') return <TherapistDashboard />
-  return <PractitionerDashboard />
+  if (role === 'admin')        return <AdminDashboard />
+  if (role === 'practitioner') return <PractitionerDashboard />
+  if (role === 'therapist')    return <TherapistDashboard />
+  if (role === 'patient')      return <PatientPortal />
+  return (
+    <div className="min-h-[70vh] flex items-center justify-center bg-[#fafaf8]">
+      <div className="text-center">
+        <p className="text-gray-500 mb-4">Unknown role. Please log in again.</p>
+        <Link to="/login" className="btn-primary text-sm">Go to Login</Link>
+      </div>
+    </div>
+  )
 }

@@ -1,7 +1,7 @@
 import React from 'react'
 import FormField from '../components/FormField'
 import type { AgniState, KoshtaType, PrakritiType } from '../utils/mlModels'
-import { useApp } from '../store/appStore.tsx'
+import { useApp } from '../store/appStore'
 
 type RecordItem = {
   id: string
@@ -167,6 +167,15 @@ export default function RecordsDemo() {
                   <tr
                     className="hover:bg-amber-50/50 transition-colors duration-150 cursor-pointer"
                     onClick={() => setExpanded(expanded === r.id ? null : r.id)}
+                    tabIndex={0}
+                    role="button"
+                    aria-expanded={expanded === r.id}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        setExpanded(expanded === r.id ? null : r.id)
+                      }
+                    }}
                   >
                     <td className="px-4 py-3.5">
                       <span className="font-mono text-xs bg-neutral-100 rounded-md px-2 py-0.5 text-neutral-600">{r.id}</span>

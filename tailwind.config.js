@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
@@ -14,7 +15,7 @@ export default {
           500: '#22c55e',
           600: '#166534',
           700: '#15803d',
-          800: '#166534',
+          800: '#14532d',
           900: '#14532d'
         },
         // Keep brand alias for backward compat with demo pages
@@ -28,7 +29,7 @@ export default {
           500: '#22c55e',
           600: '#166534',
           700: '#15803d',
-          800: '#166534',
+          800: '#14532d',
           900: '#14532d'
         },
         // Gold accent

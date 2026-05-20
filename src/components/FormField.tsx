@@ -33,6 +33,10 @@ export function FormField({
 }: FormFieldProps) {
   const inputClass = cn(baseInput, focusRing, error ? errorBorder : normalBorder)
 
+  const errorId = error ? `${id}-error` : undefined
+  const hintId = hint && !error ? `${id}-hint` : undefined
+  const describedBy = errorId ?? hintId
+
   return (
     <div>
       <label htmlFor={id} className="block text-sm font-medium text-neutral-700 mb-1.5">
@@ -51,6 +55,7 @@ export function FormField({
             onChange={e => onChange(e.target.value)}
             placeholder={placeholder}
             required={required}
+            aria-describedby={describedBy}
             className={cn(inputClass, 'pl-10')}
           />
         </div>
@@ -60,6 +65,7 @@ export function FormField({
           value={value}
           onChange={e => onChange(e.target.value)}
           required={required}
+          aria-describedby={describedBy}
           className={inputClass}
         >
           {options?.map(opt => (
@@ -74,6 +80,7 @@ export function FormField({
           placeholder={placeholder}
           required={required}
           rows={rows}
+          aria-describedby={describedBy}
           className={inputClass}
         />
       ) : (
@@ -84,12 +91,13 @@ export function FormField({
           onChange={e => onChange(e.target.value)}
           placeholder={placeholder}
           required={required}
+          aria-describedby={describedBy}
           className={inputClass}
         />
       )}
 
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
-      {hint && !error && <p className="text-xs text-neutral-500 mt-1">{hint}</p>}
+      {error && <p id={errorId} className="text-xs text-red-500 mt-1">{error}</p>}
+      {hint && !error && <p id={hintId} className="text-xs text-neutral-500 mt-1">{hint}</p>}
     </div>
   )
 }

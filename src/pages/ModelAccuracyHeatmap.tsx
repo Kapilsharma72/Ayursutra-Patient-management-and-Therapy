@@ -1,5 +1,4 @@
 import React from 'react'
-import { DoshaClassifier, TherapyRecommender, DietRecommender } from '../utils/mlModels'
 
 interface HeatmapData {
   label: string

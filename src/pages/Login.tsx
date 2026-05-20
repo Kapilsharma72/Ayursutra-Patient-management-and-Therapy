@@ -1,7 +1,7 @@
 import React from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import FormField from '../components/FormField'
-import { useApp } from '../store/appStore.tsx'
+import { useApp } from '../store/appStore'
 
 // Demo credentials — role-based access
 const DEMO_USERS = [
@@ -24,6 +24,7 @@ const ROLE_ICONS: Record<string, string> = {
 
 export default function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { login } = useApp()
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('')
@@ -40,7 +41,8 @@ export default function Login() {
       const user = DEMO_USERS.find(u => u.email === email && u.password === password)
       if (user) {
         login(user.name, user.role, user.patientId)
-        navigate('/dashboard')
+        const from = (location.state as any)?.from?.pathname || '/dashboard'
+        navigate(from, { replace: true })
       } else {
         setError('Invalid email or password. Use demo credentials below.')
       }
@@ -135,7 +137,7 @@ export default function Login() {
                     <span className="font-bold capitalize">{u.role}</span>
                   </div>
                   <p className="text-gray-500 truncate">{u.email}</p>
-                  <p className="text-gray-400 text-[10px] mt-0.5">pw: {u.password}</p>
+                  <p className="text-gray-400 text-[10px] mt-0.5">pw: ••••••••</p>
                 </button>
               ))}
             </div>

@@ -4,7 +4,7 @@ import PWAInstallPrompt from './components/PWAInstallPrompt'
 import { useScrollNavbar } from './hooks/useScrollNavbar'
 import { useMobileDrawer } from './hooks/useMobileDrawer'
 import { cn } from './utils/cn'
-import { useApp } from './store/appStore.tsx'
+import { useApp } from './store/appStore'
 
 const publicNavLinks = [
   { label: 'Features', href: '/#features', isRoute: false },
@@ -91,6 +91,15 @@ export default function App() {
   const { state, logout } = useApp()
   const { currentUser } = state
 
+  const [subscribeEmail, setSubscribeEmail] = React.useState('')
+  const [subscribed, setSubscribed] = React.useState(false)
+
+  function handleSubscribe() {
+    if (subscribeEmail.trim()) {
+      setSubscribed(true)
+    }
+  }
+
   const isAppRoute = location.pathname !== '/' && location.pathname !== '/login'
   const navLinks = isAppRoute
     ? (currentUser?.role === 'patient' ? patientNavLinks : appNavLinks)
@@ -113,35 +122,39 @@ export default function App() {
             AyurSutra
           </Link>
 
-          {/* Desktop nav */}
-          <nav className="hidden md:flex items-center gap-4 text-sm flex-1 justify-center">
-            {navLinks.map(link => (
-              link.isRoute ? (
-                <Link key={link.label} to={link.href}
-                  className={cn('font-medium transition-colors relative pb-0.5',
-                    location.pathname === link.href ? 'text-amber-600' :
-                    isScrolled || isAppRoute ? 'text-gray-600 hover:text-amber-800' : 'text-white/80 hover:text-white'
-                  )}>
-                  {link.label}
-                </Link>
-              ) : (
-                <a key={link.label} href={link.href}
-                  className={cn('font-medium transition-colors relative pb-0.5',
-                    isScrolled ? 'text-gray-600 hover:text-amber-800' : 'text-white/80 hover:text-white'
-                  )}>
-                  {link.label}
-                </a>
-              )
-            ))}
+          {/* Desktop nav — links centered, action pinned right */}
+          <nav className="hidden md:flex items-center flex-1">
+            {/* Centered links */}
+            <div className="flex items-center gap-6 text-sm flex-1 justify-center">
+              {navLinks.map(link => (
+                link.isRoute ? (
+                  <Link key={link.label} to={link.href}
+                    className={cn('font-medium transition-colors relative pb-0.5',
+                      location.pathname === link.href ? 'text-amber-600' :
+                      isScrolled || isAppRoute ? 'text-gray-600 hover:text-amber-800' : 'text-white/80 hover:text-white'
+                    )}>
+                    {link.label}
+                  </Link>
+                ) : (
+                  <a key={link.label} href={link.href}
+                    className={cn('font-medium transition-colors relative pb-0.5',
+                      isScrolled ? 'text-gray-600 hover:text-amber-800' : 'text-white/80 hover:text-white'
+                    )}>
+                    {link.label}
+                  </a>
+                )
+              ))}
+            </div>
+            {/* Right-pinned action */}
             {currentUser ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3 shrink-0">
                 <span className="text-xs text-gray-500 hidden lg:block">{currentUser.name}</span>
-                <button onClick={() => { logout(); navigate('/') }} className="btn-outline-amber text-xs py-1.5 px-3">
+                <button onClick={() => { logout(); navigate('/') }} className="btn-outline-amber text-xs py-1.5 px-4">
                   Logout
                 </button>
               </div>
             ) : (
-              <Link to="/login" className="btn-primary text-sm">Login</Link>
+              <Link to="/login" className="btn-primary text-sm shrink-0">Login</Link>
             )}
           </nav>
 
@@ -162,6 +175,7 @@ export default function App() {
       {/* ── Mobile Drawer ─────────────────────────────────────── */}
       {/* Backdrop */}
       <div
+        aria-hidden="true"
         className={cn(
           'fixed inset-0 z-40 bg-black/40 backdrop-blur-sm transition-opacity duration-300 md:hidden',
           isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
@@ -169,13 +183,17 @@ export default function App() {
         onClick={close}
       />
       {/* Drawer panel */}
-      <div className={cn(
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Navigation menu"
+        className={cn(
         'fixed top-0 right-0 h-full w-72 z-50 bg-white shadow-2xl transition-transform duration-300 ease-in-out md:hidden flex flex-col',
         isOpen ? 'translate-x-0' : 'translate-x-full'
       )}>
         <div className="flex items-center justify-between px-6 h-16 border-b border-gray-100">
           <span className="font-serif text-lg font-bold text-amber-800">AyurSutra</span>
-          <button onClick={close} className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors">
+          <button onClick={close} aria-label="Close navigation" className="p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors">
             <XIcon />
           </button>
         </div>
@@ -232,10 +250,15 @@ export default function App() {
               <div className="flex gap-2">
                 <input
                   type="email"
+                  value={subscribeEmail}
+                  onChange={e => setSubscribeEmail(e.target.value)}
+                  disabled={subscribed}
                   placeholder="your@email.com"
-                  className="flex-1 rounded-lg bg-white/10 border border-white/15 px-3 py-2 text-sm text-white placeholder-white/30 outline-none focus:border-amber-500/60 transition-colors"
+                  className="flex-1 rounded-lg bg-white/10 border border-white/15 px-3 py-2 text-sm text-white placeholder-white/30 outline-none focus:border-amber-500/60 transition-colors disabled:opacity-50"
                 />
-                <button className="btn-primary text-sm shrink-0">Subscribe</button>
+                <button onClick={handleSubscribe} disabled={subscribed} className="btn-primary text-sm shrink-0">
+                  {subscribed ? 'Subscribed ✓' : 'Subscribe'}
+                </button>
               </div>
             </div>
           </div>

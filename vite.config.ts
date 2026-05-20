@@ -3,10 +3,15 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: [],
+  },
   plugins: [
     react(),
-    basicSsl(),
+    ...(mode === 'development' ? [basicSsl()] : []),
     VitePWA({
       registerType: 'autoUpdate',
       manifestFilename: 'manifest.json',
@@ -20,7 +25,13 @@ export default defineConfig({
             src: 'icon.svg',
             sizes: 'any',
             type: 'image/svg+xml',
-            purpose: 'any maskable'
+            purpose: 'any'
+          },
+          {
+            src: 'icon.svg',
+            sizes: 'any',
+            type: 'image/svg+xml',
+            purpose: 'maskable'
           }
         ]
       },
@@ -33,7 +44,7 @@ export default defineConfig({
     })
   ],
   server: {
-    https: {},
+    ...(mode === 'development' ? { https: {} } : {}),
     host: true
   }
-})
+}))

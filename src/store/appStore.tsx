@@ -190,6 +190,20 @@ function save<T>(key: string, value: T): void {
   try { localStorage.setItem(key, JSON.stringify(value)) } catch {}
 }
 
+// ── Therapy → Inventory depletion map ────────────────────────────────────────
+
+export const THERAPY_INVENTORY_MAP: Record<string, { id: string; delta: number }[]> = {
+  'Abhyanga':   [{ id: 'INV-002', delta: -0.5 }],
+  'Shirodhara': [{ id: 'INV-001', delta: -2.0 }],
+  'Pizhichil':  [{ id: 'INV-001', delta: -1.5 }],
+  'Basti':      [{ id: 'INV-001', delta: -0.5 }],
+  'Virechana':  [{ id: 'INV-004', delta: -0.3 }],
+  'Vamana':     [{ id: 'INV-006', delta: -0.2 }],
+  'Nasya':      [{ id: 'INV-001', delta: -0.1 }],
+  'Snehapana':  [{ id: 'INV-002', delta: -0.5 }],
+  'Swedana':    [],
+}
+
 // ── Context ───────────────────────────────────────────────────────────────────
 
 interface AppContextValue {
@@ -234,46 +248,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const state: AppState = { patients, appointments, therapists, rooms, inventory, currentUser }
 
   // Conflict resolution — 15-min turnaround constant
-  function checkConflict(therapistId: string, roomId: string, date: string, time: string, excludeId?: string) {
-    const TURNAROUND_MINUTES = 15
-    const [h, m] = time.split(':').map(Number)
-    const slotStart = h * 60 + m
-    const slotEnd = slotStart + 60 + TURNAROUND_MINUTES // 60min session + 15min buffer
+  const checkConflict = React.useCallback(
+    (therapistId: string, roomId: string, date: string, time: string, excludeId?: string) => {
+      const TURNAROUND_MINUTES = 15
+      const [h, m] = time.split(':').map(Number)
+      const slotStart = h * 60 + m
+      const slotEnd = slotStart + 60 + TURNAROUND_MINUTES // 60min session + 15min buffer
 
-    const conflicts = appointments.filter(a =>
-      a.id !== excludeId &&
-      a.date === date &&
-      a.status !== 'cancelled' &&
-      (a.therapistId === therapistId || a.roomId === roomId)
-    )
+      const conflicts = appointments.filter(a =>
+        a.id !== excludeId &&
+        a.date === date &&
+        a.status !== 'cancelled' &&
+        (a.therapistId === therapistId || a.roomId === roomId)
+      )
 
-    for (const c of conflicts) {
-      const [ch, cm] = c.time.split(':').map(Number)
-      const cStart = ch * 60 + cm
-      const cEnd = cStart + 60 + TURNAROUND_MINUTES
-      if (slotStart < cEnd && slotEnd > cStart) {
-        const who = c.therapistId === therapistId
-          ? `therapist ${c.therapistName}`
-          : `room ${c.roomName}`
-        return {
-          hasConflict: true,
-          reason: `Conflict: ${who} is already booked at ${c.time} (includes 15-min turnaround buffer)`
+      for (const c of conflicts) {
+        const [ch, cm] = c.time.split(':').map(Number)
+        const cStart = ch * 60 + cm
+        const cEnd = cStart + 60 + TURNAROUND_MINUTES
+        if (slotStart < cEnd && slotEnd > cStart) {
+          const who = c.therapistId === therapistId
+            ? `therapist ${c.therapistName}`
+            : `room ${c.roomName}`
+          return {
+            hasConflict: true,
+            reason: `Conflict: ${who} is already booked at ${c.time} (includes 15-min turnaround buffer)`
+          }
         }
       }
-    }
-    return { hasConflict: false, reason: '' }
-  }
+      return { hasConflict: false, reason: '' }
+    },
+    [appointments]
+  )
 
   function addPatient(p: Patient) { setPatients(prev => [p, ...prev]) }
 
-  function addAppointment(a: Appointment) { setAppointments(prev => [a, ...prev]) }
+  function addAppointment(a: Appointment) {
+    setAppointments(prev => [a, ...prev])
+    const depletions = THERAPY_INVENTORY_MAP[a.therapy] ?? []
+    depletions.forEach(({ id, delta }) => updateInventory(id, delta))
+  }
 
   function updateAppointmentStatus(id: string, status: Appointment['status']) {
     setAppointments(prev => prev.map(a => a.id === id ? { ...a, status } : a))
   }
 
   function cancelAppointment(id: string) {
+    const apt = appointments.find(a => a.id === id)
     setAppointments(prev => prev.map(a => a.id === id ? { ...a, status: 'cancelled' } : a))
+    if (apt) {
+      const restorations = THERAPY_INVENTORY_MAP[apt.therapy] ?? []
+      restorations.forEach(({ id: itemId, delta }) => {
+        // delta is negative (depletion), so negate it to restore
+        updateInventory(itemId, -delta)
+      })
+    }
   }
 
   function updateInventory(id: string, delta: number) {
